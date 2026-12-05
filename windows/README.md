@@ -275,6 +275,7 @@ Windows-версия добавляет в контрактное состоян
 | Яркость внутренней панели | WMI `root\wmi`, `WmiMonitorBrightnessMethods.WmiSetBrightness` | нет |
 | Яркость внешних мониторов | DDC/CI через `dxva2.dll`: `GetMonitorBrightness`/`SetMonitorBrightness`, запасной VCP 0x10 | нет (нужен монитор с DDC/CI) |
 | Гамма/тёплый фильтр | `GetDeviceGammaRamp`/`SetDeviceGammaRamp`, DC на монитор; запасной DC виртуального рабочего стола | нет |
+| Night Shift (`quiet.nightshift`) | не реализовано: ключ игнорируется, тёплый фильтр задаётся гаммой | — |
 | Обои | `IDesktopWallpaper` + BMP; запасной `SystemParametersInfo` | нет |
 | Скрытие значков | `Explorer\Advanced\HideIcons` + живое `WM_COMMAND 0x7402` окну `SHELLDLL_DefView` + `WM_SETTINGCHANGE`/`SHChangeNotify` | нет |
 | Тёмная тема | `AppsUseLightTheme`/`SystemUsesLightTheme` + `ImmersiveColorSet` | нет |

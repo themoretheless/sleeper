@@ -57,10 +57,13 @@ func schedule(quiet: String, loud: String, days: [String] = []) -> Config.Schedu
 group("config: defaults") {
     let config = Config()
     equal(config.version, 1, "version")
-    approx(config.quiet.brightness.softwareDim, 0.45, "softwareDim")
-    approx(config.quiet.brightness.nativeMin, 0.0, "nativeMin")
-    equal(config.quiet.brightness.ddcMinPercent, 0, "ddcMinPercent")
+    approx(config.quiet.brightness.softwareDim, 1.0, "softwareDim")
+    approx(config.quiet.brightness.nativeMin, 0.10, "nativeMin")
+    equal(config.quiet.brightness.ddcMinPercent, 10, "ddcMinPercent")
     equal(config.quiet.color.kelvin, 3_400, "kelvin")
+    check(!config.quiet.color.enabled, "гамма-фильтр по умолчанию выключен (его роль играет Night Shift)")
+    check(config.quiet.nightshift.enabled, "Night Shift включён по умолчанию")
+    approx(config.quiet.nightshift.strength, 0.55, "сила Night Shift")
     equal(config.quiet.wallpaper.color, "#141414", "wallpaper colour")
     check(config.quiet.appearance.darkMode, "dark mode on by default")
     check(config.quiet.audio.mute, "mute on by default")
@@ -106,6 +109,15 @@ group("config: sanitizer clamps bad values") {
     equal(fixed.quiet.wallpaper.color, "#141414", "colour fallback")
     equal(fixed.schedule.quietAt, "23:00", "time fallback")
     check(!notes.isEmpty, "sanitizer reports what it changed")
+}
+
+group("config: zero brightness is flagged") {
+    var config = Config()
+    config.quiet.brightness.nativeMin = 0
+    config.quiet.brightness.ddcMinPercent = 0
+    let (_, notes) = config.sanitized()
+    check(notes.contains { $0.contains("nativeMin=0") }, "чёрный экран предупреждается")
+    check(notes.contains { $0.contains("ddcMinPercent=0") }, "нулевой DDC предупреждается")
 }
 
 group("config: colour helpers") {

@@ -68,15 +68,19 @@ Unknown keys are ignored (forward compatible). All keys optional; missing → de
   "quiet": {
     "brightness": {
       "enabled": true,
-      "nativeMin": 0.0,
-      "ddcMinPercent": 0,
-      "softwareDim": 0.45,
+      "nativeMin": 0.10,
+      "ddcMinPercent": 10,
+      "softwareDim": 1.0,
       "restoreDelayMs": 400
     },
     "color": {
-      "enabled": true,
+      "enabled": false,
       "kelvin": 3400,
       "strength": 1.0
+    },
+    "nightshift": {
+      "enabled": true,
+      "strength": 0.55
     },
     "wallpaper": {
       "enabled": true,
@@ -120,10 +124,17 @@ Unknown keys are ignored (forward compatible). All keys optional; missing → de
 
 Semantics:
 
+- `nativeMin` / `ddcMinPercent` — hardware level. `0` is a black panel, not "dim";
+  the default (`0.10` / `10`) keeps the screen readable and is the agreed floor. A config with `0` is
+  accepted but reported as a warning by the config sanitiser.
 - `softwareDim` — extra dimming on top of the hardware minimum, `0.05..1.0`
   (1.0 = no extra dimming). Implemented as a gamma/ramp scale, so screenshots stay
   untouched. Restored to identity on `loud`.
-- `kelvin` — 1000..6500 warm filter implemented as per-channel gamma scaling.
+- `nightshift` — macOS only: toggles the system Night Shift and sets its strength,
+  remembering the previous state for `loud`. Implementations without the feature
+  ignore the key.
+- `kelvin` — 1000..6500 warm filter implemented as per-channel gamma scaling. Off by
+  default on macOS, where Night Shift is the primary warm filter.
 - `wallpaper.color` — `#rrggbb`, must be a flat gray-ish colour (validated: R, G and B
   within 24 of each other, otherwise a warning is logged but applied).
 - `wallpaper.image` — absolute path; overrides `color` when set.
@@ -161,6 +172,7 @@ still leaves a restorable snapshot. `loud` reads it and restores in reverse orde
   "softwareDim": 1.0,
   "color": { "kelvin": 6500 },
   "wallpapers": [{ "screen": "Color LCD", "url": "file:///Users/me/wall.jpg", "displayID": 1 }],
+  "nightShift": { "enabled": true, "strength": 0.5 },
   "appearance": { "darkMode": false, "reduceTransparency": false, "reduceMotion": false },
   "desktopIcons": true,
   "audio": { "muted": false, "volume": 0.62 },

@@ -21,9 +21,9 @@ namespace Sleeper
     internal sealed class BrightnessConfig
     {
         public bool Enabled { get; set; } = true;
-        public double NativeMin { get; set; } = 0.0;
-        public int DdcMinPercent { get; set; } = 0;
-        public double SoftwareDim { get; set; } = 0.45;
+        public double NativeMin { get; set; } = 0.10;
+        public int DdcMinPercent { get; set; } = 10;
+        public double SoftwareDim { get; set; } = 1.0;
         public int RestoreDelayMs { get; set; } = 400;
     }
 

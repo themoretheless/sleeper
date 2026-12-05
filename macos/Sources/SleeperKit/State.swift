@@ -127,6 +127,7 @@ public struct State: Codable {
     public var softwareDim: Double?
     public var colorKelvin: Double?
     public var wallpapers: [WallpaperState] = []
+    public var nightShift: NightShiftState?
     public var appearance: AppearanceState?
     public var desktopIcons: Bool?
     public var audio: AudioState?
@@ -137,7 +138,7 @@ public struct State: Codable {
 
     private enum CodingKeys: String, CodingKey {
         case version, platform, enteredAt, trigger, displays, softwareDim,
-             colorKelvin, wallpapers, appearance, desktopIcons, audio, keyboard, power
+             colorKelvin, wallpapers, nightShift, appearance, desktopIcons, audio, keyboard, power
     }
 
     public init(from decoder: Decoder) throws {
@@ -150,6 +151,7 @@ public struct State: Codable {
         softwareDim = c.value(.softwareDim, nil)
         colorKelvin = c.value(.colorKelvin, nil)
         wallpapers = c.value(.wallpapers, [])
+        nightShift = c.value(.nightShift, nil)
         appearance = c.value(.appearance, nil)
         desktopIcons = c.value(.desktopIcons, nil)
         audio = c.value(.audio, nil)

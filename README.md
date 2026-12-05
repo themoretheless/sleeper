@@ -27,7 +27,7 @@ sleeper doctor    # что поддерживает железо
 | Шаг | macOS | Windows |
 |---|---|---|
 | Яркость | `DisplayServices` для встроенных и Apple-мониторов, DDC/CI для остальных, гамма-затемнение сверх минимума | DDC/CI (`dxva2`), WMI для внутренней панели, гамма-затемнение |
-| Тёплый фильтр | гамма-таблицы по каналам (как f.lux), скриншоты не желтеют | `SetDeviceGammaRamp` |
+| Тёплый фильтр | **Night Shift** (системный, с расписанием) + опционально гамма-таблицы | `SetDeviceGammaRamp` (гамма) |
 | Обои | плоский серый PNG на все экраны | `IDesktopWallpaper` / BMP |
 | Рабочий стол | иконки скрываются через `com.apple.finder` | `HideIcons` + broadcast |
 | Оформление | тёмная тема, меньше прозрачности и анимации (последние два — только с Full Disk Access) | реестр `Themes\Personalize` |
@@ -110,12 +110,13 @@ macOS-ядро (`macos/Sources/SleeperKit`):
   "quiet": {
     "brightness": {
       "enabled": true,
-      "nativeMin": 0.0,
-      "ddcMinPercent": 0,
-      "softwareDim": 0.45,
+      "nativeMin": 0.10,
+      "ddcMinPercent": 10,
+      "softwareDim": 1.0,
       "restoreDelayMs": 400
     },
-    "color": { "enabled": true, "kelvin": 3400, "strength": 1.0 },
+    "color": { "enabled": false, "kelvin": 3400, "strength": 1.0 },
+    "nightshift": { "enabled": true, "strength": 0.55 },
     "wallpaper": { "enabled": true, "color": "#141414", "image": null, "hideDesktopIcons": true },
     "appearance": { "darkMode": true, "reduceTransparency": true, "reduceMotion": true },
     "audio": { "mute": true },
@@ -132,9 +133,18 @@ macOS-ядро (`macos/Sources/SleeperKit`):
 
 Параметры, которые стоит крутить в первую очередь:
 
-- `brightness.softwareDim` — «добить» яркость ниже аппаратного минимума
-  (0.05...1.0, где 1.0 — не затемнять). На многих мониторах минимум всё ещё
-  яркий; `0.45` обычно уже комфортно, `0.3` — совсем сумерки.
+- `brightness.nativeMin` — аппаратная яркость 0…1. **`0` — это чёрный экран, а не
+  «тихо»**. Дефолт `0.10` — ровно 10%, ниже которого экран не опускается.
+- `brightness.softwareDim` — дополнительное затемнение поверх аппаратного минимума
+  (0.05...1.0). По умолчанию `1.0` — выключено, чтобы пол оставался честными 10%.
+  Работает через гамму (скриншоты не темнеют): `0.7` — мягко, `0.45` — заметно.
+- `brightness.ddcMinPercent` — то же для внешних мониторов с DDC/CI: `0` может
+  погасить монитор совсем, начинайте с 5–15.
+- `nightshift.strength` — сила системного Night Shift (0…1). `0.55` — тёплый
+  вечерний, `0.8` — оранжевый. Тихий режим включает его и возвращает прежнюю
+  силу на `loud`; расписание Night Shift при этом не сбрасывается.
+- `color.enabled` — второй, гамма-фильтр. По умолчанию выключен: вместе с
+  Night Shift получается слишком оранжево. Включайте, если Night Shift мало.
 - `color.kelvin` — 3400 тёплый, 2700 очень тёплый, 6500 без фильтра.
   `strength` ослабляет фильтр, если картинка кажется слишком жёлтой.
 - `wallpaper.color` — серый `#141414`…`#2a2a2a`; при сильном `softwareDim`

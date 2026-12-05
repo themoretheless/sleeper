@@ -35,6 +35,7 @@ public struct Config: Codable {
     public struct Quiet: Codable {
         public var brightness = Brightness()
         public var color = Color()
+        public var nightshift = NightShiftSettings()
         public var wallpaper = Wallpaper()
         public var appearance = Appearance()
         public var audio = Audio()
@@ -48,6 +49,7 @@ public struct Config: Codable {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             brightness = c.value(.brightness, Brightness())
             color = c.value(.color, Color())
+            nightshift = c.value(.nightshift, NightShiftSettings())
             wallpaper = c.value(.wallpaper, Wallpaper())
             appearance = c.value(.appearance, Appearance())
             audio = c.value(.audio, Audio())
@@ -59,11 +61,12 @@ public struct Config: Codable {
         public struct Brightness: Codable {
             public var enabled = true
             /// Hardware brightness level for displays with native brightness control, 0...1.
-            public var nativeMin = 0.0
+            /// 0 is a black panel, not "dim": the default keeps the screen readable.
+            public var nativeMin = 0.10
             /// Target DDC/CI brightness percentage for monitors without native control.
-            public var ddcMinPercent = 0
+            public var ddcMinPercent = 10
             /// Extra software dimming on top of the hardware minimum, 0.05...1.0 (1.0 = off).
-            public var softwareDim = 0.45
+            public var softwareDim = 1.0
             /// Delay between per-display changes to let monitors settle their DDC bus.
             public var restoreDelayMs = 400
 
@@ -72,15 +75,17 @@ public struct Config: Codable {
             public init(from decoder: Decoder) throws {
                 let c = try decoder.container(keyedBy: CodingKeys.self)
                 enabled = c.value(.enabled, true)
-                nativeMin = c.value(.nativeMin, 0.0)
-                ddcMinPercent = c.value(.ddcMinPercent, 0)
-                softwareDim = c.value(.softwareDim, 0.45)
+                nativeMin = c.value(.nativeMin, 0.10)
+                ddcMinPercent = c.value(.ddcMinPercent, 10)
+                softwareDim = c.value(.softwareDim, 1.0)
                 restoreDelayMs = c.value(.restoreDelayMs, 400)
             }
         }
 
         public struct Color: Codable {
-            public var enabled = true
+            /// Off by default on macOS: Night Shift is the primary warm filter, and a
+            /// second gamma tint on top of it is too orange.
+            public var enabled = false
             /// Colour temperature in kelvin; 6500 means "no tint".
             public var kelvin = 3400
             /// Blending strength of the tint, 0...1.
@@ -93,6 +98,20 @@ public struct Config: Codable {
                 enabled = c.value(.enabled, true)
                 kelvin = c.value(.kelvin, 3400)
                 strength = c.value(.strength, 1.0)
+            }
+        }
+
+        public struct NightShiftSettings: Codable {
+            public var enabled = true
+            /// 0...1, where 1 is the warmest setting.
+            public var strength = 0.55
+
+            public init() {}
+
+            public init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                enabled = c.value(.enabled, true)
+                strength = c.value(.strength, 0.55)
             }
         }
 
@@ -302,10 +321,17 @@ public extension Config {
         clamp(&config.quiet.brightness.restoreDelayMs, 0...5_000, "brightness.restoreDelayMs")
         clamp(&config.quiet.color.kelvin, 1_000...6_500, "color.kelvin")
         clamp(&config.quiet.color.strength, 0.0...1.0, "color.strength")
+        clamp(&config.quiet.nightshift.strength, 0.0...1.0, "nightshift.strength")
         clamp(&config.quiet.power.displaySleepMinutes, 1...240, "power.displaySleepMinutes")
         clamp(&config.quiet.hooks.timeoutSeconds, 1...600, "hooks.timeoutSeconds")
         clamp(&config.idle.quietAfterMinutes, 1...240, "idle.quietAfterMinutes")
 
+        if config.quiet.brightness.enabled && config.quiet.brightness.nativeMin <= 0.01 {
+            notes.append("brightness.nativeMin=0 выключит подсветку встроенного экрана в чёрный; разумный минимум 0.08–0.15")
+        }
+        if config.quiet.brightness.enabled && config.quiet.brightness.ddcMinPercent <= 0 {
+            notes.append("brightness.ddcMinPercent=0 может погасить внешний монитор; разумный минимум 5–15")
+        }
         if !Config.isValidColor(config.quiet.wallpaper.color) {
             notes.append("wallpaper.color=\(config.quiet.wallpaper.color) не является #rrggbb, использую #141414")
             config.quiet.wallpaper.color = "#141414"

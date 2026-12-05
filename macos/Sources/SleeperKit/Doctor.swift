@@ -68,6 +68,15 @@ public enum Doctor {
                             detail: "тёмная тема=\(Appearance.isDark()); прозрачность=\(Appearance.reduceTransparency()), анимация=\(Appearance.reduceMotion()); "
                                 + (accessibilityWritable ? "менять можно" : "менять можно только с Full Disk Access")))
 
+        // Night Shift
+        if NightShift.isSupported {
+            let enabled = NightShift.isEnabled() == true ? "включён" : "выключен"
+            let strength = NightShift.strength().map { String(format: "%.2f", $0) } ?? "?"
+            checks.append(Check(name: "nightshift", ok: true, detail: "поддерживается, \(enabled), сила \(strength)"))
+        } else {
+            checks.append(Check(name: "nightshift", ok: false, detail: "Night Shift недоступен"))
+        }
+
         // Wallpaper
         let screens = Wallpaper.screens()
         checks.append(Check(name: "wallpaper", ok: !screens.isEmpty,

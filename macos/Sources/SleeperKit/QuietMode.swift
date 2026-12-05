@@ -46,6 +46,7 @@ public enum QuietMode {
             state.enteredAt = Date()
             state.displays = Brightness.snapshot()
             state.wallpapers = Wallpaper.snapshot()
+            state.nightShift = NightShift.snapshot()
             state.appearance = Appearance.snapshot()
             state.desktopIcons = Wallpaper.desktopIconsVisible()
             state.audio = Audio.snapshot()
@@ -115,6 +116,8 @@ public enum QuietMode {
             report.skipped("dim", "гамма не меняется")
         }
 
+        NightShift.apply(config.quiet.nightshift, report: &report)
+
         Wallpaper.apply(config.quiet.wallpaper, report: &report)
 
         if config.quiet.wallpaper.hideDesktopIcons {
@@ -177,6 +180,7 @@ public enum QuietMode {
         }
 
         Brightness.restore(state, report: &report)
+        NightShift.restore(state.nightShift, report: &report)
         Wallpaper.restore(state.wallpapers, report: &report)
         if let icons = state.desktopIcons, icons {
             if report.dryRun {
