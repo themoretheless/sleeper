@@ -104,6 +104,19 @@ template-изображение под светлую/тёмную тему. Е�
 **Windows.** Положи `windows/icon.ico` — `Sleeper.csproj` подхватит его сам
 (`<ApplicationIcon Condition="Exists('icon.ico')">`).
 
+## Проверка UI без скриншотов
+
+Скриншот экрана требует разрешения Screen Recording, поэтому окно настроек можно
+отрисовать изнутри приложения в PDF:
+
+```bash
+./dist/Sleeper.app/Contents/MacOS/SleeperApp --snapshot /tmp/settings.pdf
+sips -s format png /tmp/settings.pdf --out /tmp/settings.png
+```
+
+Окно открывается в светлой теме и сразу закрывается после дампа. Полезно, когда
+меняешь вёрстку `SettingsWindow.swift`.
+
 ## Тесты
 
 Тесты — обычный исполняемый таргет (`Sources/sleeper-selftest`), потому что в

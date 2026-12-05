@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var eventHandler: EventHandlerRef?
     private var idleTimer: Timer?
     private var config = Config()
+    private var settingsController: SettingsWindowController?
     private var busy = false
     private var lastIdleQuiet = false
     /// One queue for every mode change and for doctor: DDC bus access and the display
@@ -31,6 +32,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
+
+        // Two copies of Sleeper (e.g. an old one in ~/Applications and a fresh build in
+        // dist/) would fight over the same state file. Only the first one keeps running.
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.sleeper.app"
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            .filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
+        if !others.isEmpty {
+            Log.warn("another Sleeper instance is running (pid \(others.map(\.processIdentifier))), handing over")
+            DistributedNotificationCenter.default().postNotificationName(
+                Notification.Name("com.sleeper.activate"), object: nil, deliverImmediately: true
+            )
+            NSApp.terminate(nil)
+            return
+        }
+
         NSApp.setActivationPolicy(.accessory)
 
         config = (try? Config.load()) ?? Config()
@@ -48,6 +64,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         registerURLHandler()
         refreshIcon()
         startIdleWatcher()
+
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(handleActivate(_:)),
+            name: Notification.Name("com.sleeper.activate"), object: nil
+        )
+
+        if let index = CommandLine.arguments.firstIndex(of: "--snapshot"),
+           index + 1 < CommandLine.arguments.count {
+            let path = CommandLine.arguments[index + 1]
+            NSApp.appearance = NSAppearance(named: .aqua)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                self?.openSettings()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    if let view = self?.settingsController?.window?.contentView {
+                        let data = view.dataWithPDF(inside: view.bounds)
+                        try? data.write(to: URL(fileURLWithPath: path))
+                        Log.info("snapshot written to \(path)")
+                    }
+                    NSApp.terminate(nil)
+                }
+            }
+        }
+
+        if CommandLine.arguments.contains("--settings") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                self?.openSettings()
+            }
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -64,8 +108,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let quiet = StateStore.isQuiet
         let state = StateStore.load()
 
+        let hotkeyHint = config.hotkey.enabled
+            ? "   " + KeyCodes.display(key: config.hotkey.key, modifiers: config.hotkey.modifiers)
+            : ""
         let toggle = NSMenuItem(
-            title: quiet ? "Вернуть обычный режим" : "Включить тихий режим",
+            title: (quiet ? "Вернуть обычный режим" : "Включить тихий режим") + hotkeyHint,
             action: #selector(toggleQuiet),
             keyEquivalent: ""
         )
@@ -87,7 +134,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let configItem = NSMenuItem(title: "Настройки…", action: #selector(openConfig), keyEquivalent: ",")
+        let configItem = NSMenuItem(title: "Настройки…", action: #selector(openSettings), keyEquivalent: ",")
         configItem.target = self
         menu.addItem(configItem)
 
@@ -180,6 +227,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             }
         }
+    }
+
+    @objc private func handleActivate(_ note: Notification) {
+        openSettings()
+    }
+
+    @objc private func openSettings() {
+        Log.info("settings: opening window")
+        config = (try? Config.load()) ?? config
+        if settingsController == nil {
+            settingsController = SettingsWindowController(config: config)
+        }
+        settingsController?.onSave = { [weak self] updated in
+            guard let self else { return }
+            self.config = updated
+            self.unregisterHotKey()
+            self.registerHotKey()
+            self.refreshIcon()
+        }
+        settingsController?.showWindow(nil)
+        settingsController?.window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     @objc private func openConfig() {
@@ -316,6 +385,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         case "toggle":
             toggleQuiet()
+        case "settings", "prefs":
+            openSettings()
         case "status":
             let status = QuietMode.status()
             let body = status.quiet ? "Тихий режим включён" : "Тихий режим выключен"
@@ -389,6 +460,44 @@ enum KeyCodes {
             return UInt32(code)
         }
         return nil
+    }
+
+    static func name(forCode code: UInt16) -> String? {
+        if let match = letters.first(where: { $0.value == Int(code) }) { return String(match.key) }
+        if let match = digits.first(where: { $0.value == Int(code) }) { return String(match.key) }
+        let aliases: [(String, Int)] = [("space", kVK_Space), ("escape", kVK_Escape),
+                                        ("return", kVK_Return), ("tab", kVK_Tab)]
+        if let match = aliases.first(where: { $0.1 == Int(code) }) { return match.0 }
+        if let match = named.first(where: { $0.value == Int(code) && $0.key != "esc" && $0.key != "enter" }) {
+            return match.key
+        }
+        return nil
+    }
+
+    static func modifiers(from flags: NSEvent.ModifierFlags) -> [String] {
+        var result: [String] = []
+        if flags.contains(.control) { result.append("control") }
+        if flags.contains(.option) { result.append("option") }
+        if flags.contains(.shift) { result.append("shift") }
+        if flags.contains(.command) { result.append("command") }
+        return result
+    }
+
+    static func display(key: String, modifiers: [String]) -> String {
+        var prefix = ""
+        if modifiers.contains("control") { prefix += "⌃" }
+        if modifiers.contains("option") { prefix += "⌥" }
+        if modifiers.contains("shift") { prefix += "⇧" }
+        if modifiers.contains("command") { prefix += "⌘" }
+        let symbol: String
+        switch key.lowercased() {
+        case "space": symbol = "Space"
+        case "escape", "esc": symbol = "⎋"
+        case "return", "enter": symbol = "↩"
+        case "tab": symbol = "⇥"
+        default: symbol = key.uppercased()
+        }
+        return prefix + symbol
     }
 
     static func modifiers(_ names: [String]) -> UInt32 {
