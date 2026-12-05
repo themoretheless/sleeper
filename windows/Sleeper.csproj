@@ -7,6 +7,7 @@
     <Prefer32Bit>false</Prefer32Bit>
     <LangVersion>latest</LangVersion>
     <AssemblyName>sleeper</AssemblyName>
+    <ApplicationIcon Condition="Exists('icon.ico')">icon.ico</ApplicationIcon>
     <RootNamespace>Sleeper</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <CodePage>65001</CodePage>

@@ -20,6 +20,13 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/SleeperApp" "$APP/Contents/MacOS/SleeperApp"
 cp "$BIN_DIR/sleeper" "$APP/Contents/MacOS/sleeper"
 cp resources/Info.plist "$APP/Contents/Info.plist"
+
+# Optional icon assets: drop them into resources/ and they are picked up automatically.
+for asset in AppIcon.icns MenuBarIcon.png MenuBarIconQuiet.png; do
+    if [ -f "resources/$asset" ]; then
+        cp "resources/$asset" "$APP/Contents/Resources/$asset"
+    fi
+done
 printf "APPL????" > "$APP/Contents/PkgInfo"
 
 echo "==> codesign (ad-hoc)"

@@ -37,8 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "moon", accessibilityDescription: "Sleeper")
-            button.image?.isTemplate = true
+            button.image = menuBarImage(quiet: false)
             button.toolTip = "Sleeper — тихий режим"
         }
         let menu = NSMenu()
@@ -232,11 +231,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Icon / notifications
 
+    /// Custom template icons from the app bundle, with the SF Symbol as a fallback.
+    /// Drop `MenuBarIcon.png` (normal) and/or `MenuBarIconQuiet.png` into `macos/resources/`.
+    private func menuBarImage(quiet: Bool) -> NSImage? {
+        let resource = quiet ? "MenuBarIconQuiet" : "MenuBarIcon"
+        if let url = Bundle.main.url(forResource: resource, withExtension: "png"),
+           let image = NSImage(contentsOf: url) {
+            image.isTemplate = true
+            image.size = NSSize(width: 18, height: 18)
+            return image
+        }
+        let symbol = quiet ? "moon.fill" : "moon"
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Sleeper")
+        image?.isTemplate = true
+        return image
+    }
+
     private func refreshIcon() {
         let quiet = StateStore.isQuiet
-        let name = quiet ? "moon.fill" : "moon"
-        statusItem.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: "Sleeper")
-        statusItem.button?.image?.isTemplate = true
+        statusItem.button?.image = menuBarImage(quiet: quiet)
         statusItem.button?.appearsDisabled = quiet
     }
 

@@ -77,6 +77,33 @@ $BIN/sleeper doctor
 писать `report.add(id, false, "почему")` или `report.skipped(...)`: `quiet`
 продолжает работу, а `loud` не удаляет снимок.
 
+## Иконка
+
+По умолчанию `.app` собирается без иконки, а в строке меню рисуется SF Symbol «луна».
+
+**Иконка приложения.** Нужен квадратный PNG, лучше 1024×1024:
+
+```bash
+cd macos
+./scripts/make-icon.sh ~/Downloads/icon.png   # → resources/AppIcon.icns
+./scripts/build-app.sh release && ./scripts/install.sh
+```
+
+`Info.plist` уже содержит `CFBundleIconFile=AppIcon`, а `build-app.sh` копирует
+`resources/AppIcon.icns` в бандл, если файл существует. Без файла всё собирается как
+раньше.
+
+**Иконка в строке меню (опционально).** Положи в `resources/`:
+
+- `MenuBarIcon.png` — обычный режим,
+- `MenuBarIconQuiet.png` — тихий режим.
+
+Это монохромные PNG с прозрачностью, ~44×44 px: macOS сама перекрашивает
+template-изображение под светлую/тёмную тему. Если файлов нет — используется SF Symbol.
+
+**Windows.** Положи `windows/icon.ico` — `Sleeper.csproj` подхватит его сам
+(`<ApplicationIcon Condition="Exists('icon.ico')">`).
+
 ## Тесты
 
 Тесты — обычный исполняемый таргет (`Sources/sleeper-selftest`), потому что в

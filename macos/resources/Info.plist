@@ -6,6 +6,8 @@
     <string>ru</string>
     <key>CFBundleExecutable</key>
     <string>SleeperApp</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>com.sleeper.app</string>
     <key>CFBundleInfoDictionaryVersion</key>
