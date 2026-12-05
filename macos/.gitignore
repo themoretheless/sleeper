@@ -1,0 +1,6 @@
+.build/
+.cache/
+dist/
+*.o
+*.swiftmodule
+.DS_Store

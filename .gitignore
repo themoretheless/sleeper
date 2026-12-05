@@ -1,0 +1,10 @@
+.DS_Store
+macos/.build/
+macos/dist/
+macos/.cache/
+windows/bin/
+windows/obj/
+windows/dist/
+windows/.nuget/
+windows/.dhome/
+.probe/
