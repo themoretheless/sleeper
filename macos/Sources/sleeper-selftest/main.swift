@@ -226,6 +226,24 @@ group("schedule: degenerate and future") {
 
 // MARK: - State
 
+group("schedule: последняя граница окна") {
+    let config = schedule(quiet: "23:00", loud: "08:00")
+    let morning = date("2026-12-05 09:00")
+    if let boundary = Schedule.lastWindowEnd(before: morning, config: config) {
+        equal(boundary.timeIntervalSince1970, date("2026-12-05 08:00").timeIntervalSince1970,
+              "после 08:00 граница — сегодняшние 08:00")
+    } else {
+        check(false, "lastWindowEnd вернул nil")
+    }
+    let night = date("2026-12-05 07:00")
+    if let boundary = Schedule.lastWindowEnd(before: night, config: config) {
+        equal(boundary.timeIntervalSince1970, date("2026-12-04 08:00").timeIntervalSince1970,
+              "до 08:00 граница — вчерашние 08:00")
+    } else {
+        check(false, "lastWindowEnd вернул nil до границы")
+    }
+}
+
 group("state: round trip") {
     var state = State()
     state.trigger = "schedule"

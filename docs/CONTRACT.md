@@ -235,6 +235,11 @@ macOS: a user `launchd` agent `com.sleeper.schedule` with `StartInterval` 300 th
 tick is idempotent and decides from `quietAt` / `loudAt` / `days` whether to enter or
 leave quiet mode, so config edits apply without reinstalling. Transitions therefore may
 happen up to 5 minutes after the configured time.
+
+At `loudAt` the tick restores **any** quiet mode that was entered before that moment —
+by the schedule, the hotkey, the menu, the URL scheme or idle. Quiet mode started after
+`loudAt` is left alone until the next morning. A manual `loud` inside the window still
+suppresses re-entry until the window ends.
 Windows: two Task Scheduler tasks (`Sleeper Quiet`, `Sleeper Loud`) created via
 `schtasks /Create` for the current user.
 

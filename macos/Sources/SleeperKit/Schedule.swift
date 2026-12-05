@@ -42,6 +42,20 @@ public enum Schedule {
         return config.days.map { $0.lowercased() }.contains(name)
     }
 
+    /// Most recent moment `loudAt` has already passed (today or yesterday).
+    public static func lastWindowEnd(before now: Date, config: Config.Schedule, calendar: Calendar = .current) -> Date? {
+        guard let end = minutes(config.loudAt) else { return nil }
+        var components = calendar.dateComponents([.year, .month, .day], from: now)
+        components.hour = end / 60
+        components.minute = end % 60
+        components.second = 0
+        guard var candidate = calendar.date(from: components) else { return nil }
+        if candidate > now {
+            candidate = calendar.date(byAdding: .day, value: -1, to: candidate) ?? candidate
+        }
+        return candidate
+    }
+
     /// End of the quiet window that contains `now` (or the next one when outside).
     public static func windowEnd(after now: Date, config: Config.Schedule, calendar: Calendar = .current) -> Date? {
         guard let end = minutes(config.loudAt) else { return nil }
@@ -102,16 +116,30 @@ public enum Schedule {
         if inWindow && !suppressed {
             if !quiet {
                 Log.info("schedule: entering quiet mode")
-                return try? QuietMode.enter(config: config, trigger: "schedule")
+                do {
+                    return try QuietMode.enter(config: config, trigger: "schedule")
+                } catch {
+                    Log.error("schedule: cannot enter quiet mode: \(error)")
+                    return nil
+                }
             }
             return nil
         }
 
         if !inWindow && quiet {
-            let trigger = StateStore.load()?.trigger ?? "manual"
-            if trigger == "schedule" {
-                Log.info("schedule: leaving quiet mode")
-                return try? QuietMode.exit(config: config)
+            // Morning rule: whatever put the machine into quiet mode (schedule, hotkey,
+            // menu, URL) before `loudAt`, it is restored once `loudAt` has passed.
+            // A quiet mode switched on *after* `loudAt` is left alone until the next morning.
+            let enteredAt = StateStore.load()?.enteredAt
+            let boundary = lastWindowEnd(before: now, config: config.schedule)
+            if let enteredAt, let boundary, enteredAt < boundary {
+                Log.info("schedule: window ended, restoring quiet mode entered at \(enteredAt)")
+                do {
+                    return try QuietMode.exit(config: config)
+                } catch {
+                    Log.error("schedule: cannot restore quiet mode: \(error)")
+                    return nil
+                }
             }
         }
         return nil

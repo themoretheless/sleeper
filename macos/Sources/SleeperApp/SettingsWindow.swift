@@ -344,6 +344,11 @@ final class SettingsWindowController: NSWindowController {
             dayButtons.append((day, button))
         }
         stack.addArrangedSubview(row("Дни", daysStack))
+
+        let scheduleHint = NSTextField(labelWithString: "Утром режим снимется сам, даже если включён вручную")
+        scheduleHint.font = .systemFont(ofSize: 11)
+        scheduleHint.textColor = .secondaryLabelColor
+        stack.addArrangedSubview(indented(scheduleHint))
     }
 
     private func section(_ title: String) -> NSView {
