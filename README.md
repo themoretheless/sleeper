@@ -81,6 +81,8 @@ macos/                  Swift-пакет: SleeperKit + sleeper (CLI) + SleeperAp
 windows/                C#-проект: sleeper.exe (CLI + трей)
 ```
 
+Разработка (сборка, тесты, как добавить настройку, отладка): [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
 macOS-ядро (`macos/Sources/SleeperKit`):
 
 | Файл | Роль |
