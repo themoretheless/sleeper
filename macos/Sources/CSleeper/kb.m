@@ -133,7 +133,8 @@ int sleeper_ns_enabled(void) {
     if (!ok) {
         return -1;
     }
-    return status.enabled ? 1 : 0;
+    // `enabled` only says the feature exists; `active` is the switch that is really applied.
+    return status.active ? 1 : 0;
 }
 
 double sleeper_ns_strength(void) {

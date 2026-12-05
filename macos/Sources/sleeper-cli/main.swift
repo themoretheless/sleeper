@@ -52,6 +52,7 @@ let allowedFlags: [String: Set<String>] = [
     "doctor": ["json", "fast", "verbose"],
     "check": ["json", "fast", "verbose"],
     "config": ["path", "show", "init", "edit", "json", "verbose"],
+    "nightshift": ["json", "verbose", "strength"],
     "schedule": ["verbose"],
     "autostart": ["verbose"],
     "enable-power": ["verbose"],
@@ -234,6 +235,58 @@ func runConfig(_ args: Arguments) throws -> Int32 {
     return 0
 }
 
+struct NightShiftJSON: Codable {
+    var ok: Bool
+    var enabled: Bool
+    var strength: Double?
+    var supported: Bool
+}
+
+func runNightShift(_ args: Arguments) throws -> Int32 {
+    guard NightShift.isSupported else {
+        fail("Night Shift недоступен на этом Mac", code: 1)
+    }
+    let action = (args.positionals.first ?? "status").lowercased()
+
+    switch action {
+    case "on", "enable":
+        let requested = args.options["strength"].flatMap { Double($0) }
+        let strength = max(0, min(1, requested ?? NightShift.strength() ?? 0.55))
+        let ok = NightShift.set(enabled: true, strength: strength)
+        let enabled = NightShift.isEnabled() == true
+        if args.has("json") {
+            emitJSON(NightShiftJSON(ok: ok && enabled, enabled: enabled, strength: NightShift.strength(), supported: true))
+        } else {
+            print(ok && enabled ? "Night Shift включён (сила \(String(format: "%.2f", strength)))" : "Не удалось включить Night Shift")
+        }
+        return ok && enabled ? 0 : 3
+
+    case "off", "disable":
+        let ok = NightShift.set(enabled: false, strength: nil)
+        let disabled = NightShift.isEnabled() == false
+        if args.has("json") {
+            emitJSON(NightShiftJSON(ok: ok && disabled, enabled: false, strength: nil, supported: true))
+        } else {
+            print(ok && disabled ? "Night Shift выключен" : "Не удалось выключить Night Shift")
+        }
+        return ok && disabled ? 0 : 3
+
+    case "status":
+        let enabled = NightShift.isEnabled() == true
+        let strength = NightShift.strength()
+        if args.has("json") {
+            emitJSON(NightShiftJSON(ok: true, enabled: enabled, strength: strength, supported: true))
+        } else {
+            let value = strength.map { String(format: "%.2f", $0) } ?? "?"
+            print("Night Shift: \(enabled ? "включён" : "выключен"), сила \(value)")
+        }
+        return 0
+
+    default:
+        fail("неизвестное действие: \(action) (on | off | status)", code: 2)
+    }
+}
+
 func runSchedule(_ args: Arguments) throws -> Int32 {
     let action = args.positionals.first ?? "show"
     let config = try loadConfig()
@@ -301,6 +354,7 @@ func runHelp() -> Int32 {
       sleeper status     [--json]
       sleeper doctor     [--json]
       sleeper config     [--path|--show|--init|--edit]
+      sleeper nightshift on|off|status [--strength=0.55] [--json]
       sleeper schedule   install|remove|show|tick
       sleeper autostart  enable|disable|status
       sleeper version
@@ -337,7 +391,7 @@ if let allowed = allowedFlags[arguments.command] {
         FileHandle.standardError.write(Data("неизвестный флаг --\(flag) для команды \(arguments.command)\n".utf8))
         exit(2)
     }
-    if let option = arguments.options.keys.sorted().first {
+    if let option = Set(arguments.options.keys).subtracting(allowed).sorted().first {
         FileHandle.standardError.write(Data("неизвестный параметр --\(option) для команды \(arguments.command)\n".utf8))
         exit(2)
     }
@@ -358,6 +412,8 @@ do {
         code = try runDoctor(arguments)
     case "config":
         code = try runConfig(arguments)
+    case "nightshift", "ns":
+        code = try runNightShift(arguments)
     case "schedule":
         code = try runSchedule(arguments)
     case "autostart":

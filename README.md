@@ -143,8 +143,9 @@ macOS-ядро (`macos/Sources/SleeperKit`):
 - `brightness.ddcMinPercent` — то же для внешних мониторов с DDC/CI: `0` может
   погасить монитор совсем, начинайте с 5–15.
 - `nightshift.strength` — сила системного Night Shift (0…1). `0.55` — тёплый
-  вечерний, `0.8` — оранжевый. Тихий режим включает его и возвращает прежнюю
-  силу на `loud`; расписание Night Shift при этом не сбрасывается.
+  вечерний, `0.8` — оранжевый. Тихий режим включает его и на `loud` возвращает
+  прежнее состояние (включён/выключен и силу), расписание не сбрасывается.
+  Вручную: `sleeper nightshift off` / `on --strength=0.4` / `status`.
 - `color.enabled` — второй, гамма-фильтр. По умолчанию выключен: вместе с
   Night Shift получается слишком оранжево. Включайте, если Night Shift мало.
 - `color.kelvin` — 3400 тёплый, 2700 очень тёплый, 6500 без фильтра.
@@ -164,6 +165,7 @@ sleeper toggle   [--json]
 sleeper status   [--json]
 sleeper doctor   [--json]
 sleeper config   [--path|--show|--init|--edit]
+sleeper nightshift on|off|status [--strength=0.55]
 sleeper schedule install|remove|show|tick
 sleeper autostart enable|disable|status
 sleeper version | help

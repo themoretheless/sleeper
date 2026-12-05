@@ -88,7 +88,9 @@ public enum NightShift {
             report.add("nightshift", true, "будет восстановлено: \(state.enabled ? "включён" : "выключен")")
             return
         }
-        guard set(enabled: state.enabled, strength: state.enabled ? state.strength : nil) else {
+        // Restore the strength even when Night Shift is off: it is a preference the
+        // system keeps, and the user may switch the feature back on later.
+        guard set(enabled: state.enabled, strength: state.strength) else {
             report.add("nightshift", false, "не удалось вернуть Night Shift")
             return
         }

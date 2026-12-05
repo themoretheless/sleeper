@@ -15,6 +15,7 @@ sleeper toggle   [--dry-run] [--json]
 sleeper status   [--json]
 sleeper doctor   [--json]
 sleeper config   [--path] [--show] [--init] [--edit]
+sleeper nightshift on|off|status [--strength=0.55]   (macOS)
 sleeper schedule install|remove|show
 sleeper autostart enable|disable|status
 sleeper version
